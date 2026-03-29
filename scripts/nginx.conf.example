@@ -1,0 +1,77 @@
+# Example Nginx reverse proxy for 3 environments on one server.
+# Place in /etc/nginx/sites-available/ and symlink to sites-enabled/.
+
+# ─── Production  (port 3000) ─────────────────────────────────────────────────
+server {
+    listen 80;
+    server_name example.com www.example.com;
+
+    location /_next/static/ {
+        alias /var/www/web-prod/.next/static/;
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    location /public/ {
+        alias /var/www/web-prod/public/;
+        expires 7d;
+    }
+
+    location / {
+        proxy_pass         http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header   Upgrade $http_upgrade;
+        proxy_set_header   Connection 'upgrade';
+        proxy_set_header   Host $host;
+        proxy_set_header   X-Real-IP $remote_addr;
+        proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
+
+# ─── Staging  (port 3002) ────────────────────────────────────────────────────
+server {
+    listen 80;
+    server_name stg.example.com;
+
+    location /_next/static/ {
+        alias /var/www/web-stg/.next/static/;
+        expires 1h;
+    }
+
+    location / {
+        proxy_pass         http://127.0.0.1:3002;
+        proxy_http_version 1.1;
+        proxy_set_header   Upgrade $http_upgrade;
+        proxy_set_header   Connection 'upgrade';
+        proxy_set_header   Host $host;
+        proxy_set_header   X-Real-IP $remote_addr;
+        proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
+
+# ─── Dev  (port 3001) ────────────────────────────────────────────────────────
+server {
+    listen 80;
+    server_name dev.example.com;
+
+    location /_next/static/ {
+        alias /var/www/web-dev/.next/static/;
+        expires 1h;
+    }
+
+    location / {
+        proxy_pass         http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header   Upgrade $http_upgrade;
+        proxy_set_header   Connection 'upgrade';
+        proxy_set_header   Host $host;
+        proxy_set_header   X-Real-IP $remote_addr;
+        proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
